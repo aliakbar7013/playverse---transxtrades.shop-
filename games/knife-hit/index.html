@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knife Hit | PlayVerse</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body {
+      background: #09090B;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-header {
+      position: absolute;
+      top: 1.5rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .back-btn {
+      color: #FFF;
+      text-decoration: none;
+      background: rgba(255,255,255,0.1);
+      padding: 0.6rem 1.2rem;
+      border-radius: 99px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: #6366F1; transform: translateY(-2px); }
+    .score-board { font-size: 2rem; font-weight: 900; color: #F59E0B; text-shadow: 0 0 15px rgba(245, 158, 11, 0.5); }
+    canvas {
+      background: linear-gradient(180deg, #09090B 0%, #18181B 100%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+    }
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 20;
+    }
+    .modal.active { opacity: 1; pointer-events: auto; }
+    .restart-btn {
+      margin-top: 1.5rem;
+      padding: 0.9rem 2.2rem;
+      background: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+      transition: transform 0.2s;
+    }
+    .restart-btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Back to PlayVerse</a>
+    <div id="scoreText" class="score-board">Knives: 0</div>
+  </div>
+
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <div id="gameOverModal" class="modal">
+    <h2 style="font-size: 2.8rem; background: linear-gradient(135deg, #F59E0B, #EF4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">BLADE COLLISION!</h2>
+    <p style="color: #A1A1AA; font-size: 1.2rem; margin-top: 0.5rem;">Target Hit Count: <strong id="finalScore" style="color: #FFF;">0</strong></p>
+    <button id="restartBtn" class="restart-btn">▶ Try Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreText = document.getElementById('scoreText');
+    const modal = document.getElementById('gameOverModal');
+    const finalScore = document.getElementById('finalScore');
+
+    let log = { x: 200, y: 180, radius: 70, angle: 0, speed: 0.03 };
+    let attachedKnives = []; // angles relative to log
+    let activeKnife = null;
+    let score = 0;
+    let gameOver = false;
+
+    function initGame() {
+      log.angle = 0;
+      log.speed = 0.03;
+      attachedKnives = [];
+      activeKnife = { x: 200, y: 520, vy: 0, isFlying: false };
+      score = 0;
+      gameOver = false;
+      scoreText.textContent = 'Knives: 0';
+      modal.classList.remove('active');
+    }
+
+    function throwKnife() {
+      if (gameOver || activeKnife.isFlying) return;
+      activeKnife.vy = -22;
+      activeKnife.isFlying = true;
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      log.angle += log.speed;
+
+      if (activeKnife.isFlying) {
+        activeKnife.y += activeKnife.vy;
+
+        // Check impact with log
+        if (activeKnife.y <= log.y + log.radius) {
+          // Angle on log where knife impacts (bottom of log is PI/2)
+          const hitAngle = Math.PI / 2 - log.angle;
+          
+          // Check collision with existing knives
+          const hitConflict = attachedKnives.some(a => {
+            let diff = Math.abs((a - hitAngle) % (2 * Math.PI));
+            if (diff > Math.PI) diff = 2 * Math.PI - diff;
+            return diff < 0.25; // Tolerance threshold
+          });
+
+          if (hitConflict) {
+            // Bounce off & Game Over
+            gameOver = true;
+            finalScore.textContent = score;
+            modal.classList.add('active');
+            return;
+          }
+
+          // Stick knife to log
+          attachedKnives.push(hitAngle);
+          score++;
+          scoreText.textContent = `Knives: ${score}`;
+
+          // Vary log speed randomly as difficulty increases
+          if (score % 3 === 0) {
+            log.speed = (Math.random() > 0.5 ? 1 : -1) * (0.02 + Math.min(score * 0.005, 0.06));
+          }
+
+          // Reset active knife
+          activeKnife = { x: 200, y: 520, vy: 0, isFlying: false };
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Draw Target Log
+      ctx.save();
+      ctx.translate(log.x, log.y);
+      ctx.rotate(log.angle);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, log.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#27272A';
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 6;
+      ctx.shadowColor = '#F59E0B';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Inner ring target
+      ctx.beginPath();
+      ctx.arc(0, 0, log.radius * 0.4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.stroke();
+
+      // Draw Attached Knives
+      attachedKnives.forEach(angle => {
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.fillStyle = '#E4E4E7';
+        ctx.fillRect(-3, log.radius, 6, 45);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(-5, log.radius + 40, 10, 15);
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // 2. Draw Flying / Waiting Knife
+      if (!gameOver) {
+        ctx.fillStyle = '#E4E4E7';
+        ctx.shadowColor = '#6366F1';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(activeKnife.x - 3, activeKnife.y - 45, 6, 45);
+        ctx.fillStyle = '#6366F1';
+        ctx.fillRect(activeKnife.x - 5, activeKnife.y, 10, 15);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('pointerdown', throwKnife);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') throwKnife(); });
+    document.getElementById('restartBtn').addEventListener('click', initGame);
+
+    initGame();
+    loop();
+  </script>
+</body>
+</html>

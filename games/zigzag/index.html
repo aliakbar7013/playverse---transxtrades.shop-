@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZigZag | PlayVerse</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body {
+      background: #09090B;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-header {
+      position: absolute;
+      top: 1.5rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .back-btn {
+      color: #FFF;
+      text-decoration: none;
+      background: rgba(255,255,255,0.1);
+      padding: 0.6rem 1.2rem;
+      border-radius: 99px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: #6366F1; transform: translateY(-2px); }
+    .score-board { font-size: 2rem; font-weight: 900; color: #EC4899; text-shadow: 0 0 15px rgba(236, 72, 153, 0.5); }
+    canvas {
+      background: linear-gradient(180deg, #09090B 0%, #18181B 100%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(236, 72, 153, 0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+    }
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 20;
+    }
+    .modal.active { opacity: 1; pointer-events: auto; }
+    .restart-btn {
+      margin-top: 1.5rem;
+      padding: 0.9rem 2.2rem;
+      background: linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.5);
+      transition: transform 0.2s;
+    }
+    .restart-btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Back to PlayVerse</a>
+    <div id="scoreText" class="score-board">0</div>
+  </div>
+
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <div id="gameOverModal" class="modal">
+    <h2 style="font-size: 2.8rem; background: linear-gradient(135deg, #EC4899, #6366F1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FELL OFF PATH!</h2>
+    <p style="color: #A1A1AA; font-size: 1.2rem; margin-top: 0.5rem;">Crystals Collected: <strong id="finalScore" style="color: #FFF;">0</strong></p>
+    <button id="restartBtn" class="restart-btn">▶ Play Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreText = document.getElementById('scoreText');
+    const modal = document.getElementById('gameOverModal');
+    const finalScore = document.getElementById('finalScore');
+
+    let path = [];
+    let ball = { x: 200, y: 300, dirX: 1, dirY: -1, radius: 10, speed: 2.5 };
+    let score = 0;
+    let gameOver = false;
+
+    function initGame() {
+      path = [];
+      score = 0;
+      gameOver = false;
+      scoreText.textContent = '0';
+      modal.classList.remove('active');
+
+      let currX = 200;
+      let currY = 300;
+
+      for (let i = 0; i < 40; i++) {
+        const dir = Math.random() > 0.5 ? 'right' : 'left';
+        if (dir === 'right') currX += 30; else currX -= 30;
+        currY -= 30;
+        path.push({ x: currX, y: currY, size: 35, hasCrystal: Math.random() > 0.6 });
+      }
+
+      ball = { x: 200, y: 300, dirX: 1, dirY: -1, radius: 10, speed: 2.5 };
+    }
+
+    function toggleDirection() {
+      if (gameOver) return;
+      if (ball.dirX === 1) {
+        ball.dirX = -1;
+      } else {
+        ball.dirX = 1;
+      }
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      ball.x += ball.dirX * ball.speed;
+      ball.y += ball.dirY * ball.speed;
+
+      // Check if ball is on any platform tile
+      let onPlatform = false;
+      path.forEach(tile => {
+        const dx = ball.x - tile.x;
+        const dy = ball.y - tile.y;
+        if (Math.abs(dx) < tile.size / 2 && Math.abs(dy) < tile.size / 2) {
+          onPlatform = true;
+          if (tile.hasCrystal) {
+            tile.hasCrystal = false;
+            score += 5;
+            scoreText.textContent = score;
+          }
+        }
+      });
+
+      if (!onPlatform && path.length > 0) {
+        // Allow a small grace margin
+        const closestTile = path.find(t => Math.hypot(ball.x - t.x, ball.y - t.y) < 45);
+        if (!closestTile) {
+          gameOver = true;
+          finalScore.textContent = score;
+          modal.classList.add('active');
+        }
+      }
+
+      // Add new path tiles as ball moves up
+      const lastTile = path[path.length - 1];
+      if (ball.y < lastTile.y + 400) {
+        const dir = Math.random() > 0.5 ? 'right' : 'left';
+        const nextX = lastTile.x + (dir === 'right' ? 30 : -30);
+        const nextY = lastTile.y - 30;
+        path.push({ x: nextX, y: nextY, size: 35, hasCrystal: Math.random() > 0.6 });
+      }
+
+      score++;
+      scoreText.textContent = score;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      // Translate camera relative to ball
+      ctx.translate(200 - ball.x, 400 - ball.y);
+
+      // Draw Path Tiles
+      path.forEach(tile => {
+        ctx.fillStyle = '#27272A';
+        ctx.strokeStyle = '#6366F1';
+        ctx.lineWidth = 2;
+        ctx.fillRect(tile.x - tile.size/2, tile.y - tile.size/2, tile.size, tile.size);
+        ctx.strokeRect(tile.x - tile.size/2, tile.y - tile.size/2, tile.size, tile.size);
+
+        if (tile.hasCrystal) {
+          ctx.fillStyle = '#EC4899';
+          ctx.shadowColor = '#EC4899';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(tile.x, tile.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      });
+
+      // Draw Ball
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#38BDF8';
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('pointerdown', toggleDirection);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') toggleDirection(); });
+    document.getElementById('restartBtn').addEventListener('click', initGame);
+
+    initGame();
+    loop();
+  </script>
+</body>
+</html>

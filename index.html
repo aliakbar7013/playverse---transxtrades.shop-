@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlayVerse | Play the Best Hyper Casual Games Online</title>
+  <meta name="description" content="Discover and play the best hyper-casual browser games instantly on PlayVerse. Fast, addictive, free online games with dark mode UI, smooth animations, and zero downloads.">
+  <meta name="keywords" content="hyper casual games, browser games, free online games, stack tower, color switch, zigzag, knife hit, helix fall, rope swing, playverse">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Custom Design System CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Ambient Glowing Background Elements -->
+  <div class="ambient-glow">
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    <div class="glow-orb glow-orb-3"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">Play<span>Verse</span></div>
+      </a>
+
+      <nav>
+        <ul class="nav-menu">
+          <li><a href="#hero" class="nav-link active">Home</a></li>
+          <li><a href="#featured" class="nav-link">Featured</a></li>
+          <li><a href="#games" class="nav-link">Games</a></li>
+          <li><a href="#categories" class="nav-link">Categories</a></li>
+          <li><a href="#popular" class="nav-link">Popular</a></li>
+          <li><a href="#about" class="nav-link">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Live Instant Search Box -->
+        <div class="nav-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="navSearchInput" class="search-input" placeholder="Search games..." autocomplete="off">
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" class="theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- Profile Icon -->
+        <button id="profileBtn" class="profile-btn" title="User Profile" aria-label="User Profile">
+          👤
+        </button>
+
+        <button class="mobile-menu-btn" aria-label="Open Navigation Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="hero" class="hero">
+      <div class="container hero-wrapper">
+        <div class="hero-content">
+          <div class="badge-tag">
+            <span class="badge-dot"></span> Next-Gen Web Gaming Hub
+          </div>
+          <h1 class="hero-title">
+            Play the Best <br>
+            <span class="gradient-text">Hyper Casual Games</span> Online
+          </h1>
+          <p class="hero-subtitle">
+            Fast, lightweight, highly addictive games that work instantly in your browser without downloads or installation.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#games" class="btn btn-primary">▶ Play Now</a>
+            <a href="#categories" class="btn btn-secondary">Browse Games</a>
+          </div>
+
+          <div class="stats-bar">
+            <div class="stat-item">
+              <span class="stat-number">6+</span>
+              <span class="stat-label">Instant Games</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">500K+</span>
+              <span class="stat-label">Monthly Plays</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number">100%</span>
+              <span class="stat-label">Free & Browser Native</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-card-stack">
+            <div class="floating-game-card card-hero-main">
+              <img src="images/games/stack-tower.jpg" alt="Stack Tower Artwork">
+            </div>
+            <div class="floating-game-card card-hero-sub1">
+              <img src="images/games/color-switch.jpg" alt="Color Switch Artwork">
+            </div>
+            <div class="floating-game-card card-hero-sub2">
+              <img src="images/games/zigzag.jpg" alt="ZigZag Artwork">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trending Games Slider -->
+    <section class="section" style="padding-top: 1rem;">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="section-subtitle">Hot Right Now</span>
+            <h2 class="section-title">🔥 Trending Games</h2>
+          </div>
+        </div>
+
+        <div class="trending-slider-container">
+          <div id="trendingTrack" class="trending-track">
+            <!-- Dynamic Trending Cards rendered via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Games Section -->
+    <section id="featured" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="section-subtitle">Editor's Choice</span>
+            <h2 class="section-title">⭐ Featured Games</h2>
+          </div>
+        </div>
+
+        <div id="featuredContainer" class="featured-grid">
+          <!-- Dynamic Featured Game Cards rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Games & Categories Section -->
+    <section id="games" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <span class="section-subtitle">Discover Games</span>
+            <h2 class="section-title">🎮 All Games Library</h2>
+          </div>
+        </div>
+
+        <!-- Categories Filter Buttons -->
+        <div id="categoriesContainer" class="categories-bar">
+          <!-- Dynamic Category Chips rendered via JS -->
+        </div>
+
+        <!-- Responsive Games Grid (4 desktop, 2 tablet, 1 mobile) -->
+        <div id="mainGamesGrid" class="games-grid">
+          <!-- Dynamic Game Cards rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Popular & New Releases Two Column Section -->
+    <section id="popular" class="section">
+      <div class="container">
+        <div class="two-column-layout">
+          <!-- Popular Games Column -->
+          <div>
+            <div class="section-header" style="margin-bottom: 1.25rem;">
+              <div class="section-title-wrap">
+                <span class="section-subtitle">High Score Favorites</span>
+                <h3 class="section-title">🔥 Most Played</h3>
+              </div>
+            </div>
+            <div id="popularGamesList" class="mini-games-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- New Games Column -->
+          <div>
+            <div class="section-header" style="margin-bottom: 1.25rem;">
+              <div class="section-title-wrap">
+                <span class="section-subtitle">Fresh Arrivals</span>
+                <h3 class="section-title">✨ New Games</h3>
+              </div>
+            </div>
+            <div id="newGamesList" class="mini-games-list">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer id="about" class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="index.html" class="logo">
+            <div class="logo-icon">⚡</div>
+            <div class="logo-text">Play<span>Verse</span></div>
+          </a>
+          <p class="footer-brand-desc">
+            PlayVerse is the ultimate modern destination for hyper-casual web gaming. Enjoy instant, responsive, high-framerate games anytime on any device.
+          </p>
+          <div class="social-links">
+            <a href="https://github.com" target="_blank" class="social-icon" aria-label="GitHub">GH</a>
+            <a href="https://linkedin.com" target="_blank" class="social-icon" aria-label="LinkedIn">IN</a>
+            <a href="https://x.com" target="_blank" class="social-icon" aria-label="Twitter X">𝕏</a>
+            <a href="https://instagram.com" target="_blank" class="social-icon" aria-label="Instagram">IG</a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-column-title">Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="#hero" class="footer-link">Home</a></li>
+            <li><a href="#featured" class="footer-link">Featured Games</a></li>
+            <li><a href="#games" class="footer-link">Game Library</a></li>
+            <li><a href="#popular" class="footer-link">Most Played</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-column-title">Categories</h4>
+          <ul class="footer-links">
+            <li><a href="#games" class="footer-link">Arcade Games</a></li>
+            <li><a href="#games" class="footer-link">Action & Physics</a></li>
+            <li><a href="#games" class="footer-link">Endless Runners</a></li>
+            <li><a href="#games" class="footer-link">Puzzle & Strategy</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-column-title">Legal & Info</h4>
+          <ul class="footer-links">
+            <li><a href="#" class="footer-link">Privacy Policy</a></li>
+            <li><a href="#" class="footer-link">Terms of Service</a></li>
+            <li><a href="#" class="footer-link">Cookie Preferences</a></li>
+            <li><a href="#" class="footer-link">Contact Support</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 PlayVerse. All Rights Reserved. Designed for modern hyper-casual web gaming.</p>
+        <p>Built with pure HTML5, CSS3 & JS.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Profile Placeholder Modal -->
+  <div id="profileModal" class="modal-overlay">
+    <div class="modal-container">
+      <button id="modalCloseBtn" class="modal-close" aria-label="Close modal">&times;</button>
+      <h3 style="font-size: 1.4rem; margin-bottom: 0.75rem;">👤 Gamer Profile</h3>
+      <p style="color: var(--text-muted); margin-bottom: 1.25rem;">Welcome to PlayVerse! Track your high scores and unlocked badges across all hyper casual games.</p>
+      <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 12px; margin-bottom: 1rem;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+          <span>Player Level:</span> <strong>Level 12 (Cyber Scout)</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Total Games Played:</span> <strong>34 Rounds</strong>
+        </div>
+      </div>
+      <button onclick="document.getElementById('profileModal').classList.remove('active')" class="btn btn-primary" style="width: 100%;">
+        Close Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- Core Scripts -->
+  <script src="js/gamesData.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/filter.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

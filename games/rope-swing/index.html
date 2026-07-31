@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rope Swing | PlayVerse</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body {
+      background: #09090B;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-header {
+      position: absolute;
+      top: 1.5rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .back-btn {
+      color: #FFF;
+      text-decoration: none;
+      background: rgba(255,255,255,0.1);
+      padding: 0.6rem 1.2rem;
+      border-radius: 99px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: #6366F1; transform: translateY(-2px); }
+    .score-board { font-size: 2rem; font-weight: 900; color: #8B5CF6; text-shadow: 0 0 15px rgba(139, 92, 246, 0.5); }
+    canvas {
+      background: linear-gradient(180deg, #09090B 0%, #18181B 100%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+    }
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 20;
+    }
+    .modal.active { opacity: 1; pointer-events: auto; }
+    .restart-btn {
+      margin-top: 1.5rem;
+      padding: 0.9rem 2.2rem;
+      background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+      transition: transform 0.2s;
+    }
+    .restart-btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Back to PlayVerse</a>
+    <div id="scoreText" class="score-board">Distance: 0m</div>
+  </div>
+
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <div id="gameOverModal" class="modal">
+    <h2 style="font-size: 2.8rem; background: linear-gradient(135deg, #8B5CF6, #EC4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">ROPE SNAPPED!</h2>
+    <p style="color: #A1A1AA; font-size: 1.2rem; margin-top: 0.5rem;">Distance Traveled: <strong id="finalScore" style="color: #FFF;">0m</strong></p>
+    <button id="restartBtn" class="restart-btn">▶ Try Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreText = document.getElementById('scoreText');
+    const modal = document.getElementById('gameOverModal');
+    const finalScore = document.getElementById('finalScore');
+
+    let player = { x: 100, y: 300, vx: 4, vy: 0, radius: 10 };
+    let anchors = [];
+    let activeAnchor = null;
+    let ropeLength = 120;
+    let ropeAngle = 0;
+    let angularVelocity = 0.05;
+    let isAttached = true;
+    let score = 0;
+    let gameOver = false;
+
+    function initGame() {
+      score = 0;
+      gameOver = false;
+      scoreText.textContent = 'Distance: 0m';
+      modal.classList.remove('active');
+
+      anchors = [
+        { x: 180, y: 180, passed: false },
+        { x: 380, y: 180, passed: false },
+        { x: 580, y: 200, passed: false },
+        { x: 780, y: 160, passed: false }
+      ];
+
+      activeAnchor = anchors[0];
+      player = { x: activeAnchor.x - 80, y: activeAnchor.y + 80, vx: 4, vy: 0, radius: 10 };
+      ropeLength = Math.hypot(player.x - activeAnchor.x, player.y - activeAnchor.y);
+      ropeAngle = Math.atan2(player.y - activeAnchor.y, player.x - activeAnchor.x);
+      angularVelocity = 0.05;
+      isAttached = true;
+    }
+
+    function toggleGrapple() {
+      if (gameOver) return;
+
+      if (isAttached) {
+        // Release rope
+        isAttached = false;
+        player.vx = -Math.sin(ropeAngle) * (angularVelocity * ropeLength);
+        player.vy = Math.cos(ropeAngle) * (angularVelocity * ropeLength);
+      } else {
+        // Find nearest anchor ahead
+        const nearest = anchors.find(a => a.x > player.x - 50 && Math.hypot(player.x - a.x, player.y - a.y) < 220);
+        if (nearest) {
+          activeAnchor = nearest;
+          isAttached = true;
+          ropeLength = Math.hypot(player.x - activeAnchor.x, player.y - activeAnchor.y);
+          ropeAngle = Math.atan2(player.y - activeAnchor.y, player.x - activeAnchor.x);
+          angularVelocity = 0.06;
+        }
+      }
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      if (isAttached && activeAnchor) {
+        // Pendulum physics
+        const gravity = 0.003;
+        const angularAccel = -gravity * Math.cos(ropeAngle);
+        angularVelocity += angularAccel;
+        ropeAngle += angularVelocity;
+
+        player.x = activeAnchor.x + Math.cos(ropeAngle) * ropeLength;
+        player.y = activeAnchor.y + Math.sin(ropeAngle) * ropeLength;
+      } else {
+        // Free flight physics
+        player.vy += 0.25; // Gravity
+        player.x += player.vx;
+        player.y += player.vy;
+      }
+
+      // Check bottom fall
+      if (player.y > canvas.height + 50) {
+        gameOver = true;
+        finalScore.textContent = `${score}m`;
+        modal.classList.add('active');
+      }
+
+      // Update distance score
+      const dist = Math.max(0, Math.floor((player.x - 100) / 10));
+      if (dist > score) {
+        score = dist;
+        scoreText.textContent = `Distance: ${score}m`;
+      }
+
+      // Spawn next anchors ahead
+      const lastAnchor = anchors[anchors.length - 1];
+      if (player.x + 400 > lastAnchor.x) {
+        anchors.push({
+          x: lastAnchor.x + 180 + Math.random() * 60,
+          y: 150 + Math.random() * 80,
+          passed: false
+        });
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      // Scroll camera with player
+      const cameraX = Math.max(0, player.x - 120);
+      ctx.translate(-cameraX, 0);
+
+      // Draw Anchors
+      anchors.forEach(a => {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#8B5CF6';
+        ctx.shadowColor = '#8B5CF6';
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      // Draw Rope
+      if (isAttached && activeAnchor) {
+        ctx.beginPath();
+        ctx.moveTo(activeAnchor.x, activeAnchor.y);
+        ctx.lineTo(player.x, player.y);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#38BDF8';
+        ctx.shadowBlur = 8;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Draw Player
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#EC4899';
+      ctx.shadowColor = '#EC4899';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('pointerdown', toggleGrapple);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') toggleGrapple(); });
+    document.getElementById('restartBtn').addEventListener('click', initGame);
+
+    initGame();
+    loop();
+  </script>
+</body>
+</html>

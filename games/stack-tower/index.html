@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stack Tower | PlayVerse</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+    body {
+      background: #09090B;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-header {
+      position: absolute;
+      top: 1.5rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .back-btn {
+      color: #FFF;
+      text-decoration: none;
+      background: rgba(255,255,255,0.1);
+      padding: 0.6rem 1.2rem;
+      border-radius: 99px;
+      font-weight: 700;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: #6366F1; transform: translateY(-2px); }
+    .score-board {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #A5B4FC;
+      text-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+    }
+    canvas {
+      background: linear-gradient(180deg, #09090B 0%, #18181B 100%);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+    }
+    .game-over-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 20;
+    }
+    .game-over-overlay.active { opacity: 1; pointer-events: auto; }
+    .restart-btn {
+      margin-top: 1.5rem;
+      padding: 0.9rem 2.2rem;
+      background: linear-gradient(135deg, #3B82F6 0%, #6366F1 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+      transition: transform 0.2s;
+    }
+    .restart-btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <div class="game-header">
+    <a href="../../index.html" class="back-btn">← Back to PlayVerse</a>
+    <div id="scoreText" class="score-board">0</div>
+  </div>
+
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <div id="gameOverModal" class="game-over-overlay">
+    <h2 style="font-size: 2.8rem; background: linear-gradient(135deg, #6366F1, #EC4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">TOWER COLLAPSED!</h2>
+    <p style="color: #A1A1AA; font-size: 1.2rem; margin-top: 0.5rem;">Final Score: <strong id="finalScore" style="color: #FFF;">0</strong></p>
+    <button id="restartBtn" class="restart-btn">▶ Play Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreText = document.getElementById('scoreText');
+    const gameOverModal = document.getElementById('gameOverModal');
+    const finalScore = document.getElementById('finalScore');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let blocks = [];
+    let activeBlock = null;
+    let score = 0;
+    let gameOver = false;
+    let cameraOffsetY = 0;
+    let targetCameraY = 0;
+    let hue = 220;
+
+    class Block {
+      constructor(x, y, width, height, vx, hue) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.vx = vx;
+        this.color = `hsl(${hue}, 85%, 60%)`;
+      }
+
+      update() {
+        if (this.vx !== 0) {
+          this.x += this.vx;
+          if (this.x <= 10 || this.x + this.width >= canvas.width - 10) {
+            this.vx *= -1;
+          }
+        }
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 10;
+        ctx.fillRect(this.x, this.y + cameraOffsetY, this.width, this.height);
+        ctx.shadowBlur = 0;
+
+        // Highlight top border
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillRect(this.x, this.y + cameraOffsetY, this.width, 3);
+      }
+    }
+
+    function initGame() {
+      blocks = [];
+      score = 0;
+      gameOver = false;
+      cameraOffsetY = 0;
+      targetCameraY = 0;
+      hue = 220;
+      scoreText.textContent = '0';
+      gameOverModal.classList.remove('active');
+
+      // Base block
+      const baseWidth = 200;
+      const baseBlock = new Block((canvas.width - baseWidth) / 2, canvas.height - 80, baseWidth, 30, 0, hue);
+      blocks.push(baseBlock);
+
+      spawnNextBlock();
+    }
+
+    function spawnNextBlock() {
+      hue = (hue + 15) % 360;
+      const prevBlock = blocks[blocks.length - 1];
+      const speed = 3 + Math.min(score * 0.25, 7);
+      const direction = (blocks.length % 2 === 0) ? 1 : -1;
+      const startX = direction === 1 ? 10 : canvas.width - prevBlock.width - 10;
+      
+      activeBlock = new Block(startX, prevBlock.y - 30, prevBlock.width, 30, speed * direction, hue);
+    }
+
+    function dropBlock() {
+      if (gameOver || !activeBlock) return;
+
+      const prevBlock = blocks[blocks.length - 1];
+      const diff = activeBlock.x - prevBlock.x;
+
+      if (Math.abs(diff) >= activeBlock.width) {
+        // Total Miss
+        gameOver = true;
+        activeBlock.vx = 0;
+        finalScore.textContent = score;
+        gameOverModal.classList.add('active');
+        return;
+      }
+
+      let newWidth = activeBlock.width - Math.abs(diff);
+      let newX = diff > 0 ? activeBlock.x : prevBlock.x;
+
+      // Perfect alignment tolerance
+      if (Math.abs(diff) < 4) {
+        newWidth = activeBlock.width;
+        newX = prevBlock.x;
+      }
+
+      activeBlock.width = newWidth;
+      activeBlock.x = newX;
+      activeBlock.vx = 0;
+
+      blocks.push(activeBlock);
+      score++;
+      scoreText.textContent = score;
+
+      if (activeBlock.y + cameraOffsetY < 250) {
+        targetCameraY += 30;
+      }
+
+      spawnNextBlock();
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Smooth camera pan
+      cameraOffsetY += (targetCameraY - cameraOffsetY) * 0.1;
+
+      // Draw placed blocks
+      blocks.forEach(b => b.draw());
+
+      // Draw active block
+      if (activeBlock && !gameOver) {
+        activeBlock.update();
+        activeBlock.draw();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    canvas.addEventListener('pointerdown', dropBlock);
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space') dropBlock(); });
+    restartBtn.addEventListener('click', initGame);
+
+    initGame();
+    gameLoop();
+  </script>
+</body>
+</html>
